@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access Restricted (403) · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 40px auto; text-align: center;">
+  <h1 class="page-title">403 · Access Restricted</h1>
+  <p class="page-subtitle" style="margin: 12px 0 20px;">
+    Your current account role does not have permission to perform this action or view this page. This attempt has been logged in the audit trail.
+  </p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

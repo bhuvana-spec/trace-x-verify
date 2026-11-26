@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ record.demo_id }} · Record Detail · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Digital Record: {{ record.demo_id }}</h1>
+    <p class="page-subtitle">Kit: {{ record.kit_type }} · Created by <strong>{{ record.creator.username }}</strong> · SHA-256: <code class="mono">{{ record.image_sha256[:16] }}...</code></p>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="{{ url_for('scan.quality_result', record_id=record.id) }}" class="btn btn-outline btn-sm">Quality View</a>
+    {% if record.analysis_status == 'Complete' %}
+      <a href="{{ url_for('scan.analysis_result', record_id=record.id) }}" class="btn btn-outline btn-sm">Simulated Analysis</a>
+      <a href="{{ url_for('review.review_detail', record_id=record.id) }}" class="btn btn-primary btn-sm">Human Review</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <h2 class="card-title">Specimen Summary</h2>
+    <img src="{{ url_for('scan.serve_upload', filename=record.image_filename) }}" alt="{{ record.demo_id }}" style="width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); background: #F8FAFC; margin-bottom: 14px;">
+    <p style="margin: 4px 0;"><strong>Quality Status:</strong> {{ record.quality_status }} ({{ quality.overall_score }}%)</p>
+    <p style="margin: 4px 0;"><strong>Analysis Status:</strong> {{ record.analysis_status }}</p>
+    {% if record.analysis_status == 'Complete' %}
+      <p style="margin: 4px 0;"><strong>Demo Classification (Simulated):</strong> {{ record.demo_label }} ({{ "%.1f"|format(record.confidence or 0) }}%)</p>
+    {% endif %}
+    <p style="margin: 4px 0;"><strong>Review Status:</strong> {{ record.review_status }}</p>
+    {% if record.reviewer %}
+      <p style="margin: 4px 0;"><strong>Reviewer:</strong> {{ record.reviewer.full_name }}</p>
+    {% endif %}
+    {% if record.reviewer_comment %}
+      <p style="margin: 4px 0;"><strong>Reviewer Comment:</strong> {{ record.reviewer_comment }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Tamper-Evident Activity Timeline</h2>
+    <ul class="timeline">
+      {% for item in timeline %}
+      <li class="timeline-item">
+        <div><strong><code>{{ item.action }}</code></strong> by <strong>{{ item.actor_username }}</strong> ({{ item.actor_role }})</div>
+        <div class="form-hint"><time class="local-dt" data-iso="{{ item.timestamp }}">{{ item.timestamp }}</time></div>
+        <div class="mono" style="margin-top: 4px; word-break: break-all;">{{ item.details | tojson }}</div>
+        <div class="mono" style="color: var(--text-muted); font-size: 0.75rem;">Entry #{{ item.id }} · Hash: {{ item.entry_hash[:18] }}...</div>
+      </li>
+      {% else %}
+      <li class="timeline-item">No events logged for this record.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

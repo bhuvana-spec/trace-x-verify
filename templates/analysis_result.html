@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Simulated Analysis · {{ record.demo_id }} · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="simulated-banner" role="alert">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <span>SIMULATED DEMO RESULT. No trained or validated model is connected. This is not a real drug-test result.</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Simulated AI Analysis: {{ record.demo_id }}</h1>
+    <p class="page-subtitle">Kit: {{ record.kit_type }} · Deterministic simulation seeded from image SHA-256</p>
+  </div>
+  <div>
+    {% if record.review_status == "Reviewed" %}
+      <span class="badge badge-good" style="font-size: 0.9rem; padding: 7px 14px;">Human Review: Reviewed</span>
+    {% else %}
+      <span class="badge badge-pending" style="font-size: 0.9rem; padding: 7px 14px;">UNCONFIRMED · Requires Human Review</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="steps-bar" aria-label="Analysis workflow progress">
+  <span class="step-pill done"><span class="pulse-dot"></span> Queued</span>
+  <span style="color: var(--text-muted);">&rarr;</span>
+  <span class="step-pill done"><span class="pulse-dot"></span> Analysing</span>
+  <span style="color: var(--text-muted);">&rarr;</span>
+  <span class="step-pill done">Complete (Simulated)</span>
+</div>
+
+<div class="grid-3" style="margin-bottom: 22px;">
+  <div class="card">
+    <div class="stat-label">Demo Classification (Simulated)</div>
+    <div class="stat-value" style="font-size: 1.65rem;">
+      {{ record.demo_label }}
+    </div>
+    <div style="margin-top: 8px;">
+      {% if record.review_status != "Reviewed" %}
+        <span class="badge badge-pending">UNCONFIRMED</span>
+      {% else %}
+        <span class="badge badge-good">Human Reviewed</span>
+      {% endif %}
+      {% if record.is_uncertain_case %}
+        <span class="badge badge-retake" style="margin-left: 4px;">Requires human review</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stat-label">Simulated Confidence Meter</div>
+    <div class="stat-value" style="font-size: 1.65rem;">{{ "%.1f"|format(record.confidence or 0) }}%</div>
+    <div class="gauge-track">
+      <div class="gauge-fill {% if (record.confidence or 0) < 70 %}amber{% endif %}" style="width: {{ record.confidence or 0 }}%;"></div>
+    </div>
+    <div class="form-hint">Results below 70% or Inconclusive are automatically flagged for further review.</div>
+  </div>
+
+  <div class="card">
+    <div class="stat-label">Uncertainty Indicator</div>
+    <div class="stat-value" style="font-size: 1.65rem;">{{ record.uncertainty }}</div>
+    <p class="form-hint" style="margin-top: 8px;">
+      All simulated outputs require human verification before they can be marked Reviewed.
+    </p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 22px;">
+  <div class="alert alert-warning" style="margin-bottom: 16px;">
+    <strong>{{ explanation.label }}</strong>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h2 class="card-title">Original Uploaded Image</h2>
+      <div class="overlay-stage">
+        <img src="{{ url_for('scan.serve_upload', filename=record.image_filename) }}" alt="Original specimen image">
+      </div>
+    </div>
+
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
+        <h2 class="card-title" style="margin: 0;">Simulated Heatmap Overlay</h2>
+        <label for="overlay-opacity-slider" style="font-size: 0.84rem; font-weight: 600;">
+          Overlay Opacity: <span id="overlay-opacity-value">75%</span>
+        </label>
+      </div>
+      <input id="overlay-opacity-slider" type="range" min="0" max="100" value="75" style="width: 100%; margin-bottom: 10px;">
+      <div class="overlay-stage">
+        <img src="{{ url_for('scan.serve_upload', filename=record.image_filename) }}" alt="Base specimen image">
+        {% if record.overlay_filename %}
+          <img id="simulated-overlay-layer" class="overlay-layer" src="{{ url_for('scan.serve_upload', filename=record.overlay_filename) }}" alt="Simulated heatmap overlay">
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Simulated Plain-Language Explanation</h2>
+    {% for item in explanation.regions %}
+      <div style="margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+          <span><strong>{{ item.description }}</strong></span>
+          <span>{{ item.weight_pct }}%</span>
+        </div>
+        <div class="gauge-track" style="margin: 6px 0 0;">
+          <div class="gauge-fill" style="width: {{ item.weight_pct }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Next Step: Human Verification</h2>
+    <p style="color: var(--text-muted); margin-top: 0;">
+      Current review status:
+      <span class="badge {% if record.review_status == 'Reviewed' %}badge-good{% else %}badge-pending{% endif %}">
+        {{ record.review_status }}
+      </span>
+    </p>
+    <p>Proceed to the Human Review screen to inspect history or (for reviewers and admins) record a verification decision.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+      <a href="{{ url_for('review.review_detail', record_id=record.id) }}" class="btn btn-primary">Open Human Review</a>
+      <a href="{{ url_for('records.record_detail', record_id=record.id) }}" class="btn btn-outline">View Audit Timeline</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

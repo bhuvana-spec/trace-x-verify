@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Audit Chain Verification · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tamper-Evident Audit Chain Verification</h1>
+    <p class="page-subtitle">Admin-only cryptographic integrity check over all append-only SHA-256 audit entries.</p>
+  </div>
+  <a href="{{ url_for('records.audit_verify') }}" class="btn btn-primary btn-sm">Re-run Chain Verification</a>
+</div>
+
+{% if verification.intact %}
+  <div class="alert alert-success" style="font-size: 1.05rem; margin-bottom: 20px;">
+    <strong>Chain intact:</strong> All {{ verification.total_entries }} audit log entries verified cleanly from genesis hash.
+    <div style="font-size: 0.85rem; margin-top: 4px;">
+      Verified at <time class="local-dt" data-iso="{{ verification.checked_at }}">{{ verification.checked_at }}</time>
+    </div>
+  </div>
+{% else %}
+  <div class="alert alert-danger" style="font-size: 1.05rem; margin-bottom: 20px;">
+    <strong>TAMPERING DETECTED at Entry #{{ verification.broken_entry_id }}!</strong>
+    <div style="margin-top: 6px;">{{ verification.reason }}</div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <h2 class="card-title">Latest 25 Audit Chain Entries (Append-Only)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp (Local)</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Record</th>
+          <th>Prev Hash</th>
+          <th>Entry Hash</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in recent_entries %}
+        <tr {% if verification.broken_entry_id == entry.id %}style="background: #FEE2E2;"{% endif %}>
+          <td>#{{ entry.id }}</td>
+          <td><time class="local-dt" data-iso="{{ entry.timestamp }}">{{ entry.timestamp }}</time></td>
+          <td>{{ entry.actor_username }} <small>({{ entry.actor_role }})</small></td>
+          <td><code>{{ entry.action }}</code></td>
+          <td>{{ entry.record_id or 'System' }}</td>
+          <td class="mono">{{ entry.prev_hash[:12] }}...</td>
+          <td class="mono">{{ entry.entry_hash[:12] }}...</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

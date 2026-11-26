@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In · TRACE-X Verify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="login-shell">
+    <div class="disclaimer-banner" role="note">
+      <span>{{ app_disclaimer }}</span>
+    </div>
+
+    <div class="login-center">
+      <div class="login-card">
+        <div style="text-align: center; margin-bottom: 18px;">
+          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="TRACE-X Verify" style="height: 48px;">
+          <p class="page-subtitle" style="margin-top: 8px;">
+            AI-Powered Drug Test Result Verification &amp; Tracking System<br>
+            <small>Jerusalem College of Engineering · Academic Prototype</small>
+          </p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">{{ msg }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+
+          <div class="form-group">
+            <label for="username" class="form-label">Username</label>
+            <input id="username" name="username" type="text" class="form-control" required autocomplete="username" placeholder="e.g., operator">
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password" placeholder="Enter demo password">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign In to TRACE-X Verify</button>
+        </form>
+
+        <div class="demo-creds">
+          <strong>Demo Accounts (click to fill):</strong>
+          <ul style="margin: 8px 0 8px 18px; padding: 0;">
+            <li><code>admin</code> / <code>Admin@123</code> — Full access + Audit Chain Verify</li>
+            <li><code>reviewer</code> / <code>Review@123</code> — Scan + Human Review decisions</li>
+            <li><code>operator</code> / <code>Operator@123</code> — Scan + Read-only records</li>
+          </ul>
+          <div>
+            <button type="button" class="btn btn-outline btn-sm demo-cred-btn" data-demo-user="admin" data-demo-pass="Admin@123">Use Admin</button>
+            <button type="button" class="btn btn-outline btn-sm demo-cred-btn" data-demo-user="reviewer" data-demo-pass="Review@123">Use Reviewer</button>
+            <button type="button" class="btn btn-outline btn-sm demo-cred-btn" data-demo-user="operator" data-demo-pass="Operator@123">Use Operator</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span><strong>TRACE-X Verify</strong> · Jerusalem College of Engineering</span>
+      <span>{{ app_disclaimer }}</span>
+    </footer>
+  </div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

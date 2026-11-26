@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Future Scope · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Future Scope &amp; Research Roadmap</h1>
+    <p class="page-subtitle">Conceptual next-stage engineering modules for TRACE-X Verify.</p>
+  </div>
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 20px;">
+  <strong>Note:</strong> These features are planned and not implemented in this prototype.
+</div>
+
+<div class="grid-3">
+  {% for feat in features %}
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+      <span class="form-hint" style="margin: 0; font-weight: 600;">{{ feat.category }}</span>
+      <span class="badge badge-planned">Planned</span>
+    </div>
+    <h2 class="card-title">{{ feat.title }}</h2>
+    <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">{{ feat.description }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

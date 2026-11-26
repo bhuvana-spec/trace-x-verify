@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}File Too Large (413) · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 40px auto; text-align: center;">
+  <h1 class="page-title">413 · Image Exceeds 5 MB Limit</h1>
+  <p class="page-subtitle" style="margin: 12px 0 20px;">
+    The uploaded file is larger than the maximum allowed 5 MB size. Please choose a smaller PNG or JPEG image.
+  </p>
+  <a href="{{ url_for('scan.upload_scan') }}" class="btn btn-primary">Back to New Scan</a>
+</div>
+{% endblock %}

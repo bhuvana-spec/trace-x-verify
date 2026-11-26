@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Server Error (500) · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 40px auto; text-align: center;">
+  <h1 class="page-title">500 · Unexpected Server Error</h1>
+  <p class="page-subtitle" style="margin: 12px 0 20px;">
+    Something went wrong while processing your request. Please try again or inspect server logs.
+  </p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

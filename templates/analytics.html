@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Analytics · TRACE-X Verify{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Technology Dashboard &amp; Analytics</h1>
+    <p class="page-subtitle">Live metrics powered by JSON endpoints (<code>/api/analytics/*</code>). Classification chart reflects simulated demo outputs only.</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card navy">
+    <div class="stat-label">Total Demo Scans</div>
+    <div class="stat-value" id="kpi-total-scans">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Quality: Good</div>
+    <div class="stat-value" id="kpi-quality-good">—</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-label">Quality: Needs Retake</div>
+    <div class="stat-value" id="kpi-quality-retake">—</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Pending vs Completed</div>
+    <div class="stat-value" id="kpi-review-ratio">—</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <h2 class="card-title">Image Quality: Good vs Needs Retake</h2>
+    <canvas id="chart-quality" height="220"></canvas>
+  </div>
+  <div class="card">
+    <h2 class="card-title">Human Reviews: Pending vs Completed</h2>
+    <canvas id="chart-reviews" height="220"></canvas>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <h2 class="card-title">Demo Classification Distribution (Simulated)</h2>
+    <p class="form-hint" style="margin-top: -6px; margin-bottom: 10px;">Simulated demo labels only — no trained clinical model connected.</p>
+    <canvas id="chart-classifications" height="220"></canvas>
+  </div>
+  <div class="card">
+    <h2 class="card-title">Demo Scans per Day</h2>
+    <canvas id="chart-timeline" height="220"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Recent Human Review History</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Record ID</th>
+          <th>Demo Classification (Simulated)</th>
+          <th>Status</th>
+          <th>Reviewer</th>
+          <th>Reviewed At (Local)</th>
+          <th>Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviewed_records %}
+        <tr>
+          <td><a href="{{ url_for('records.record_detail', record_id=r.id) }}"><strong>{{ r.demo_id }}</strong></a></td>
+          <td>{{ r.demo_label or '—' }}</td>
+          <td><span class="badge {% if r.review_status == 'Reviewed' %}badge-good{% else %}badge-pending{% endif %}">{{ r.review_status }}</span></td>
+          <td>{{ r.reviewer.full_name if r.reviewer else '—' }}</td>
+          <td><time class="local-dt" data-iso="{{ r.reviewed_at.isoformat() }}">{{ r.reviewed_at }}</time></td>
+          <td>{{ r.reviewer_comment or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--text-muted);">No review decisions recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const [summary, quality, reviews, classifications, timeline] = await Promise.all([
+      fetch("{{ url_for('analytics.api_summary') }}").then((r) => r.json()),
+      fetch("{{ url_for('analytics.api_quality') }}").then((r) => r.json()),
+      fetch("{{ url_for('analytics.api_reviews') }}").then((r) => r.json()),
+      fetch("{{ url_for('analytics.api_classifications') }}").then((r) => r.json()),
+      fetch("{{ url_for('analytics.api_timeline') }}").then((r) => r.json()),
+    ]);
+
+    document.getElementById("kpi-total-scans").textContent = summary.total_scans;
+    document.getElementById("kpi-quality-good").textContent = summary.quality_good;
+    document.getElementById("kpi-quality-retake").textContent = summary.quality_retake;
+    document.getElementById("kpi-review-ratio").textContent = `${summary.reviews_pending} / ${summary.reviews_completed}`;
+
+    if (typeof Chart === "undefined") return;
+
+    new Chart(document.getElementById("chart-quality"), {
+      type: "doughnut",
+      data: {
+        labels: quality.labels,
+        datasets: [{ data: quality.values, backgroundColor: ["#13A89E", "#EF4444"] }],
+      },
+      options: { responsive: true, plugins: { legend: { position: "bottom" } } },
+    });
+
+    new Chart(document.getElementById("chart-reviews"), {
+      type: "bar",
+      data: {
+        labels: reviews.labels,
+        datasets: [{
+          label: "Records",
+          data: reviews.values,
+          backgroundColor: ["#F59E0B", "#FB923C", "#13A89E", "#EF4444"],
+          borderRadius: 6,
+        }],
+      },
+      options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    new Chart(document.getElementById("chart-classifications"), {
+      type: "pie",
+      data: {
+        labels: classifications.labels.map((l) => `${l} (simulated)`),
+        datasets: [{ data: classifications.values, backgroundColor: ["#13A89E", "#0B2545", "#F59E0B"] }],
+      },
+      options: { responsive: true, plugins: { legend: { position: "bottom" } } },
+    });
+
+    new Chart(document.getElementById("chart-timeline"), {
+      type: "line",
+      data: {
+        labels: timeline.labels,
+        datasets: [{
+          label: "Demo Scans",
+          data: timeline.values,
+          borderColor: "#0B2545",
+          backgroundColor: "rgba(19, 168, 158, 0.18)",
+          fill: true,
+          tension: 0.3,
+        }],
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+  } catch (err) {
+    console.error("Failed to load analytics data:", err);
+  }
+});
+</script>
+{% endblock %}

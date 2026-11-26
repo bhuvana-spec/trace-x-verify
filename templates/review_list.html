@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Human Review Queue · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Human Verification Queue</h1>
+    <p class="page-subtitle">All simulated AI outputs remain UNCONFIRMED until verified by an authorized reviewer or admin.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <div class="chip-group" role="tablist" aria-label="Filter cases by review status">
+      <a href="{{ url_for('review.review_list', status='awaiting', q=search_query) }}" class="chip {% if status_filter == 'awaiting' %}active{% endif %}">Awaiting Review</a>
+      <a href="{{ url_for('review.review_list', status='Pending', q=search_query) }}" class="chip {% if status_filter == 'Pending' %}active{% endif %}">Pending</a>
+      <a href="{{ url_for('review.review_list', status='Requires Further Review', q=search_query) }}" class="chip {% if status_filter == 'Requires Further Review' %}active{% endif %}">Requires Further Review</a>
+      <a href="{{ url_for('review.review_list', status='Reviewed', q=search_query) }}" class="chip {% if status_filter == 'Reviewed' %}active{% endif %}">Reviewed</a>
+      <a href="{{ url_for('review.review_list', status='all', q=search_query) }}" class="chip {% if status_filter == 'all' %}active{% endif %}">All Analysed</a>
+    </div>
+
+    <form method="get" action="{{ url_for('review.review_list') }}" style="display: flex; gap: 8px;">
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Record ID..." style="width: 210px;">
+      <button type="submit" class="btn btn-navy btn-sm">Search</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Record ID</th>
+          <th>Kit Type</th>
+          <th>Demo Classification (Simulated)</th>
+          <th>Confidence</th>
+          <th>Review Status</th>
+          <th>Created (Local)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td><strong>{{ rec.demo_id }}</strong></td>
+          <td>{{ rec.kit_type }}</td>
+          <td>
+            {{ rec.demo_label }}
+            {% if rec.is_uncertain_case %}
+              <span class="badge badge-retake" style="margin-left: 4px;">Uncertain</span>
+            {% endif %}
+          </td>
+          <td>{{ "%.1f"|format(rec.confidence or 0) }}%</td>
+          <td>
+            <span class="badge {% if rec.review_status == 'Reviewed' %}badge-good{% else %}badge-pending{% endif %}">
+              {{ rec.review_status }}
+            </span>
+          </td>
+          <td><time class="local-dt" data-iso="{{ rec.created_at.isoformat() }}">{{ rec.created_at }}</time></td>
+          <td>
+            <a href="{{ url_for('review.review_detail', record_id=rec.id) }}" class="btn btn-primary btn-sm">
+              {% if current_user.can_review() %}Review Case{% else %}Inspect (Read-Only){% endif %}
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: var(--text-muted);">No matching cases found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

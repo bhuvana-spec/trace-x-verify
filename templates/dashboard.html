@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Welcome to TRACE-X Verify</h1>
+    <p class="page-subtitle">
+      Signed in as <strong>{{ current_user.full_name }}</strong>
+      <span class="badge badge-teal" style="margin-left: 6px;">{{ current_user.role | upper }}</span>
+    </p>
+  </div>
+  <a href="{{ url_for('scan.upload_scan') }}" class="btn btn-primary">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    Quick Scan
+  </a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card navy">
+    <div class="stat-label">Total Demo Records</div>
+    <div class="stat-value">{{ stats.total_records }}</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Pending Human Reviews</div>
+    <div class="stat-value">{{ stats.pending_reviews }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completed Reviews</div>
+    <div class="stat-value">{{ stats.completed_reviews }}</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-label">Image Retakes Needed</div>
+    <div class="stat-value">{{ stats.retakes_needed }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="page-header" style="margin-bottom: 12px;">
+    <h2 class="card-title" style="margin: 0;">Recent Activity (Latest 8 Audit Events)</h2>
+    <a href="{{ url_for('records.records_list') }}" class="btn btn-outline btn-sm">View All Records</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>When (Local)</th>
+          <th>Who</th>
+          <th>Action</th>
+          <th>Record</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_activity %}
+        <tr>
+          <td><time class="local-dt" data-iso="{{ item.timestamp }}">{{ item.timestamp }}</time></td>
+          <td><strong>{{ item.actor_username }}</strong> <small class="badge badge-navy">{{ item.actor_role }}</small></td>
+          <td><code>{{ item.action }}</code></td>
+          <td>
+            {% if item.record_id %}
+              <a href="{{ url_for('records.record_detail', record_id=item.record_id) }}">#{{ item.record_id }}</a>
+            {% else %}
+              <span style="color: var(--text-muted);">System</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ item.details | tojson }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--text-muted);">No audit events recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

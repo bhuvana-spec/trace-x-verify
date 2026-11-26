@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Quality Check · {{ record.demo_id }} · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Smart Image Quality Result: {{ record.demo_id }}</h1>
+    <p class="page-subtitle">Kit: <strong>{{ record.kit_type }}</strong> · Overall Photo Score: <strong>{{ quality.overall_score }}%</strong></p>
+  </div>
+  {% if record.quality_status == "Good" %}
+    <span class="badge badge-good" style="font-size: 0.95rem; padding: 8px 16px;">Quality: Good</span>
+  {% else %}
+    <span class="badge badge-retake" style="font-size: 0.95rem; padding: 8px 16px;">Quality: Needs Retake</span>
+  {% endif %}
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 20px;">
+  <strong>Quality Scope Notice:</strong> {{ quality.notice }}
+</div>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <h2 class="card-title">Uploaded Image</h2>
+    <img src="{{ url_for('scan.serve_upload', filename=record.image_filename) }}" alt="Uploaded specimen {{ record.demo_id }}" style="width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #F8FAFC;">
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Assessment Summary</h2>
+    <ul style="padding-left: 18px; margin: 0 0 18px;">
+      {% for reason in quality.reasons %}
+        <li style="margin-bottom: 8px;">{{ reason }}</li>
+      {% endfor %}
+    </ul>
+
+    {% if record.quality_status == "Needs Retake" %}
+      <div class="alert alert-danger" style="margin-bottom: 16px;">
+        Simulated AI analysis is blocked because this photo did not pass quality thresholds.
+      </div>
+      <a href="{{ url_for('scan.upload_scan') }}" class="btn btn-navy btn-block">Retake / Upload another image</a>
+    {% else %}
+      <form method="post" action="{{ url_for('scan.run_analysis', record_id=record.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-block">Continue to AI Demo Analysis</button>
+      </form>
+      <a href="{{ url_for('scan.upload_scan') }}" class="btn btn-outline btn-block" style="margin-top: 10px;">Upload a Different Image</a>
+    {% endif %}
+  </div>
+</div>
+
+<h2 class="card-title" style="margin-bottom: 12px;">Quality Metrics Breakdown</h2>
+<div class="grid-2">
+  {% for m in quality.metrics %}
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <strong>{{ m.label }}</strong>
+      {% if m.passed %}
+        <span class="badge badge-good">Pass</span>
+      {% else %}
+        <span class="badge badge-retake">Fail</span>
+      {% endif %}
+    </div>
+    <div style="font-size: 1.15rem; font-weight: 700; color: var(--navy); margin-top: 6px;">
+      {{ m.value_display }}
+    </div>
+    <div class="gauge-track" aria-label="{{ m.label }} score {{ m.score_pct }} percent">
+      <div class="gauge-fill {% if not m.passed %}fail{% endif %}" style="width: {{ m.score_pct }}%;"></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
+      <span>Target: {{ m.threshold_hint }}</span>
+      <span>Score: {{ m.score_pct }}%</span>
+    </div>
+    <p class="form-hint" style="margin-top: 8px; margin-bottom: 0;">{{ m.tip }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Records & Audit · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Digital Records &amp; Audit History</h1>
+    <p class="page-subtitle">Search, sort, and inspect tamper-evident activity timelines for every demo scan.</p>
+  </div>
+  {% if current_user.is_admin() %}
+    <a href="{{ url_for('records.audit_verify') }}" class="btn btn-navy">Verify Audit Hash Chain</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <form method="get" action="{{ url_for('records.records_list') }}" style="display: flex; flex-wrap: wrap; gap: 8px; width: 100%; justify-content: space-between;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search ID, kit, status, comment..." style="width: 260px;">
+        <select name="sort" class="form-control" style="width: 170px;">
+          <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Sort: Created Time</option>
+          <option value="demo_id" {% if sort_by == 'demo_id' %}selected{% endif %}>Sort: Record ID</option>
+          <option value="kit_type" {% if sort_by == 'kit_type' %}selected{% endif %}>Sort: Kit Type</option>
+          <option value="quality_status" {% if sort_by == 'quality_status' %}selected{% endif %}>Sort: Quality</option>
+          <option value="review_status" {% if sort_by == 'review_status' %}selected{% endif %}>Sort: Review Status</option>
+        </select>
+        <select name="dir" class="form-control" style="width: 120px;">
+          <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Newest / Z-A</option>
+          <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Oldest / A-Z</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+      </div>
+      {% if search_query %}
+        <a href="{{ url_for('records.records_list') }}" class="btn btn-outline btn-sm">Clear Search</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Photo</th>
+          <th>Demo Record ID</th>
+          <th>Created (Local)</th>
+          <th>Kit Type</th>
+          <th>Quality</th>
+          <th>Analysis (Simulated)</th>
+          <th>Review Status</th>
+          <th>Latest Reviewer Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td>
+            <a href="{{ url_for('records.record_detail', record_id=rec.id) }}">
+              <img class="thumb-img" src="{{ url_for('scan.serve_upload', filename=rec.image_filename) }}" alt="{{ rec.demo_id }}">
+            </a>
+          </td>
+          <td>
+            <a href="{{ url_for('records.record_detail', record_id=rec.id) }}"><strong>{{ rec.demo_id }}</strong></a>
+          </td>
+          <td><time class="local-dt" data-iso="{{ rec.created_at.isoformat() }}">{{ rec.created_at }}</time></td>
+          <td>{{ rec.kit_type }}</td>
+          <td>
+            <span class="badge {% if rec.quality_status == 'Good' %}badge-good{% else %}badge-retake{% endif %}">
+              {{ rec.quality_status }}
+            </span>
+          </td>
+          <td>
+            {% if rec.analysis_status == 'Complete' %}
+              {{ rec.demo_label }} ({{ "%.0f"|format(rec.confidence or 0) }}%)
+            {% else %}
+              <span style="color: var(--text-muted);">{{ rec.analysis_status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if rec.review_status == 'Reviewed' %}badge-good{% elif rec.review_status == 'Retake Needed' %}badge-retake{% else %}badge-pending{% endif %}">
+              {{ rec.review_status }}
+            </span>
+          </td>
+          <td style="max-width: 240px;">{{ rec.reviewer_comment or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-muted);">No records matched your query.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('records.records_list', page=pagination.prev_num, q=search_query, sort=sort_by, dir=sort_dir) }}">&larr; Previous</a>
+    {% endif %}
+    <span class="form-hint">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} total)</span>
+    {% if pagination.has_next %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('records.records_list', page=pagination.next_num, q=search_query, sort=sort_by, dir=sort_dir) }}">Next &rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

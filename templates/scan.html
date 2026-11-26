@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}New Scan · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Image Upload &amp; Capture</h1>
+    <p class="page-subtitle">Upload a synthetic or demo test-kit photo to run the Pillow + NumPy Smart Quality Checker.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">1. Test-Kit Specimen Details</h2>
+    <form method="post" action="{{ url_for('scan.upload_scan') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="demo_id" class="form-label">Demo Record ID</label>
+        <input
+          id="demo_id"
+          name="demo_id"
+          type="text"
+          class="form-control"
+          value="{{ suggested_id }}"
+          pattern="^DEMO-\d{4}-\d{4}$"
+          required
+          placeholder="DEMO-2026-0013"
+        >
+        <div class="form-hint">Format: <code>DEMO-YYYY-NNNN</code> (auto-suggested next free ID, must be unique).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="kit_type" class="form-label">Test-Kit Type</label>
+        <select id="kit_type" name="kit_type" class="form-control" required>
+          {% for kt in kit_types %}
+            <option value="{{ kt }}" {% if kt == selected_kit %}selected{% endif %}>{{ kt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="kit_image" class="form-label">Test-Kit Photo (PNG/JPG/JPEG, max 5 MB)</label>
+        <input
+          id="kit_image"
+          name="kit_image"
+          type="file"
+          class="form-control"
+          accept="image/*"
+          capture="environment"
+          required
+        >
+        <div class="form-hint">On mobile devices, tapping this opens your rear camera directly.</div>
+      </div>
+
+      <div id="image-preview-box" class="image-preview-box" hidden>
+        <img id="image-preview-el" src="" alt="Selected test-kit preview">
+        <div id="image-preview-meta" class="form-hint" style="margin-top: 8px;"></div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <button type="submit" class="btn btn-primary btn-block">Start Quality Check</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-muted">
+    <h2 class="card-title">Photo Capture Guidelines</h2>
+    <ul style="padding-left: 18px; margin: 0 0 16px;">
+      <li>Use even indoor lighting; avoid harsh flash glare or deep shadows.</li>
+      <li>Hold the camera steady directly above the test cassette (min 400 × 400 px).</li>
+      <li>Place the kit on a plain, contrasting surface so edges and lines remain crisp.</li>
+    </ul>
+    <div class="alert alert-info">
+      <strong>Note:</strong> The quality checker only evaluates photo quality. It cannot validate the actual medical test result.
+    </div>
+  </div>
+</div>
+{% endblock %}

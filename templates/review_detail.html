@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Review {{ record.demo_id }} · TRACE-X Verify{% endblock %}
+
+{% block content %}
+<div class="simulated-banner" role="alert">
+  <span>SIMULATED DEMO RESULT. No trained or validated model is connected. This is not a real drug-test result.</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Human Verification: {{ record.demo_id }}</h1>
+    <p class="page-subtitle">Kit: {{ record.kit_type }} · Quality: {{ record.quality_status }} · Current Status: <strong>{{ record.review_status }}</strong></p>
+  </div>
+  <a href="{{ url_for('review.review_list') }}" class="btn btn-outline btn-sm">&larr; Back to Review Queue</a>
+</div>
+
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <h2 class="card-title">Specimen &amp; Simulated Overlay</h2>
+    <div class="grid-2">
+      <div>
+        <div class="form-hint" style="margin-bottom: 6px;">Original Photo</div>
+        <img src="{{ url_for('scan.serve_upload', filename=record.image_filename) }}" alt="Specimen {{ record.demo_id }}" style="width: 100%; border-radius: 8px; border: 1px solid var(--border);">
+      </div>
+      <div>
+        <div class="form-hint" style="margin-bottom: 6px;">Simulated Heatmap (Placeholder)</div>
+        {% if record.overlay_filename %}
+          <img src="{{ url_for('scan.serve_upload', filename=record.overlay_filename) }}" alt="Simulated heatmap {{ record.demo_id }}" style="width: 100%; border-radius: 8px; border: 1px solid var(--border);">
+        {% else %}
+          <div class="card-muted">No overlay generated.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <h3 class="card-title">Simulated Output &amp; Quality Summary</h3>
+      <p style="margin: 4px 0;">
+        <strong>Demo Classification:</strong> {{ record.demo_label or 'N/A' }}
+        {% if record.review_status != 'Reviewed' %}<span class="badge badge-pending">UNCONFIRMED</span>{% endif %}
+      </p>
+      <p style="margin: 4px 0;"><strong>Simulated Confidence:</strong> {{ "%.1f"|format(record.confidence or 0) }}% (Uncertainty: {{ record.uncertainty or 'N/A' }})</p>
+      <p style="margin: 4px 0;"><strong>Quality Score:</strong> {{ quality.overall_score }}% ({{ record.quality_status }})</p>
+      {% if explanation.regions %}
+        <ul style="padding-left: 18px; margin-top: 10px;">
+          {% for r in explanation.regions %}
+            <li>{{ r.description }} ({{ r.weight_pct }}%)</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Verification Decision</h2>
+    {% if current_user.can_review() %}
+      {% if record.analysis_status != "Complete" %}
+        <div class="alert alert-warning">
+          This record cannot be reviewed because simulated analysis has not completed (status: {{ record.analysis_status }}).
+        </div>
+      {% else %}
+        {% if record.is_uncertain_case %}
+          <div class="alert alert-warning" style="margin-bottom: 14px;">
+            <strong>Uncertain / Low-Confidence Guardrail:</strong> Because this simulated case is Inconclusive or below 70% confidence, marking it <em>Reviewed</em> requires a comment of at least 10 characters.
+          </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('review.review_detail', record_id=record.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-group">
+            <label for="review_status" class="form-label">Set Verification Status</label>
+            <select id="review_status" name="review_status" class="form-control" required>
+              <option value="Pending" {% if record.review_status == 'Pending' %}selected{% endif %}>Pending</option>
+              <option value="Requires Further Review" {% if record.review_status == 'Requires Further Review' %}selected{% endif %}>Requires Further Review</option>
+              <option value="Reviewed" {% if record.review_status == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="comment" class="form-label">Reviewer Comment</label>
+            <textarea id="comment" name="comment" rows="4" class="form-control" placeholder="Document observations, lighting notes, or verification rationale...">{{ record.reviewer_comment or '' }}</textarea>
+            <div class="form-hint">Mandatory when choosing "Requires Further Review" or marking uncertain cases as "Reviewed" (min 10 chars).</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Save Human Verification Decision</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-info">
+        <strong>Read-Only View:</strong> Your current role (<code>{{ current_user.role }}</code>) can inspect review details, but only <strong>Reviewer</strong> or <strong>Admin</strong> accounts can submit verification decisions.
+      </div>
+      {% if record.reviewer_comment %}
+        <p style="margin-top: 12px;"><strong>Latest Comment:</strong> {{ record.reviewer_comment }}</p>
+      {% endif %}
+    {% endif %}
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+    <h3 class="card-title">Previous Review History</h3>
+    {% if review_history %}
+      <ul class="timeline">
+        {% for h in review_history %}
+        <li class="timeline-item">
+          <div><strong>{{ h.actor_username }}</strong> ({{ h.actor_role }}) · <code>{{ h.action }}</code></div>
+          <div class="form-hint"><time class="local-dt" data-iso="{{ h.timestamp }}">{{ h.timestamp }}</time></div>
+          <div class="mono">{{ h.details | tojson }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="form-hint">No human review actions logged yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
